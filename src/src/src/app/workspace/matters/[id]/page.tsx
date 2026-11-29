@@ -6,6 +6,7 @@ import CoreRecordDetail from "@/components/core-record-detail";
 import LinkedObligations from "@/components/linked-obligations";
 import MatterEvents from "@/components/matter-events";
 import MatterCosts from "@/components/matter-costs";
+import MatterWorkspace from "@/components/matter-workspace";
 import SourceRequest from "@/components/source-request";
 import LanguageSwitcher from "@/components/language-switcher";
 import { getLocale } from "@/lib/locale";
@@ -40,6 +41,7 @@ export default async function LegalMatterDetailPage({ params }: { params: Promis
     </header>
     <section className="workspace-hero module-hero"><div className="auth-kicker">{ar ? "القضايا والمنازعات" : "LEGAL MATTERS"}</div><h1>{ar ? "تفاصيل الملف." : "Matter details."}</h1><SourceRequest recordType="legal_matter" recordId={id} lang={lang}/></section>
     <CoreRecordDetail mode="matters" organizationId={membership.organization_id} recordId={id} membershipRole={role} lang={lang}/>
+    <MatterWorkspace organizationId={membership.organization_id} matterId={id} userId={user.id} canEdit={canSchedule} isManager={isManager} lang={lang}/>
     <MatterEvents organizationId={membership.organization_id} matterId={id} canManage={canSchedule} lang={lang}/>
     <MatterCosts organizationId={membership.organization_id} matterId={id} userId={user.id} canLog={canSchedule} isManager={isManager} lang={lang}/>
     <LinkedObligations organizationId={membership.organization_id} recordType="legal_matter" recordId={id} canManage={canManage} lang={lang}/>
