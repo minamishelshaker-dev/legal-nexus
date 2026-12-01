@@ -12,53 +12,7 @@ import { BrandLockup } from "@/components/brand";
 import { Icon } from "@/components/icons";
 import { canOpen, ROLE_LABELS } from "@/lib/access";
 import type { ModuleKey } from "@/lib/access";
-
-type Item = { key: ModuleKey | "home"; href: string; icon: string; ar: string; en: string };
-type Group = { ar: string; en: string; items: Item[] };
-
-const GROUPS: Group[] = [
-  {
-    ar: "نظرة عامة",
-    en: "Overview",
-    items: [{ key: "home", href: "/workspace", icon: "home", ar: "لوحة التحكم", en: "Dashboard" }],
-  },
-  {
-    ar: "التواصل والبحث",
-    en: "Collaboration",
-    items: [
-      { key: "chat", href: "/workspace/chat", icon: "chat", ar: "المحادثات", en: "Chat" },
-      { key: "calendar", href: "/workspace/calendar", icon: "calendar", ar: "تقويم المواعيد", en: "Calendar" },
-      { key: "search", href: "/workspace/search", icon: "filter", ar: "البحث المتقدّم", en: "Advanced search" },
-    ],
-  },
-  {
-    ar: "العمليات القانونية",
-    en: "Legal operations",
-    items: [
-      { key: "requests", href: "/workspace/requests", icon: "inbox", ar: "الطلبات القانونية", en: "Legal requests" },
-      { key: "contracts", href: "/workspace/contracts", icon: "contract", ar: "العقود", en: "Contracts" },
-      { key: "templates", href: "/workspace/templates", icon: "template", ar: "القوالب والبنود", en: "Templates & clauses" },
-      { key: "matters", href: "/workspace/matters", icon: "scale", ar: "القضايا والمنازعات", en: "Matters" },
-      { key: "spend", href: "/workspace/spend", icon: "coins", ar: "الإنفاق والمحامون الخارجيون", en: "Spend & outside counsel" },
-      { key: "investigations", href: "/workspace/investigations", icon: "shield", ar: "التحقيقات الإدارية", en: "Investigations" },
-    ],
-  },
-  {
-    ar: "الموارد البشرية",
-    en: "People",
-    items: [{ key: "people", href: "/workspace/people", icon: "badge", ar: "الموظفون", en: "Employees" }],
-  },
-  {
-    ar: "الحوكمة والمعرفة",
-    en: "Governance",
-    items: [
-      { key: "documents", href: "/workspace/documents", icon: "folder", ar: "المستندات", en: "Documents" },
-      { key: "obligations", href: "/workspace/obligations", icon: "clock", ar: "الالتزامات والمواعيد", en: "Obligations" },
-      { key: "organization", href: "/workspace/organization", icon: "building", ar: "المؤسسة والهيكل", en: "Organization" },
-      { key: "members", href: "/workspace/members", icon: "users", ar: "الأعضاء والصلاحيات", en: "Members & access" },
-    ],
-  },
-];
+import { NAV_GROUPS } from "@/lib/nav";
 
 export default function AppShell({
   lang,
@@ -110,7 +64,7 @@ export default function AppShell({
         </div>
 
         <nav className="app-nav">
-          {GROUPS.map((group) => {
+          {NAV_GROUPS.map((group) => {
             const items = group.items.filter((item) => item.key === "home" || canOpen(item.key as ModuleKey, role));
             if (!items.length) return null;
             return (
