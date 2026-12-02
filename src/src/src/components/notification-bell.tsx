@@ -13,7 +13,8 @@ type Notice = {
   read_at: string | null;
 };
 
-const REQUEST_STATUS: Record<string, { ar: string; en: string }> = {
+type L = { ar: string; en: string };
+const REQUEST_STATUS: Record<string, L> = {
   submitted: { ar: "مقدّم", en: "Submitted" },
   under_review: { ar: "قيد المراجعة", en: "Under review" },
   awaiting_information: { ar: "بانتظار معلومات", en: "Awaiting information" },
@@ -24,58 +25,76 @@ const REQUEST_STATUS: Record<string, { ar: string; en: string }> = {
   cancelled: { ar: "ملغى", en: "Cancelled" },
 };
 
+// Static titles by kind. Unknown kinds fall back to meta.title_ar / meta.title_en, so new notification types
+// can be added in the database without touching this file.
+const TITLES: Record<string, L> = {
+  request_created: { ar: "طلب قانوني جديد", en: "New legal request" },
+  request_assigned: { ar: "أُسند إليك طلب قانوني", en: "A legal request was assigned to you" },
+  approval_required: { ar: "اعتماد مطلوب منك", en: "Your approval is required" },
+  request_comment: { ar: "تعليق جديد على طلب", en: "New comment on a request" },
+  obligation_assigned: { ar: "أُسند إليك التزام", en: "An obligation was assigned to you" },
+  obligation_due: { ar: "التزام يستحق خلال أسبوع", en: "Obligation due within a week" },
+  obligation_overdue: { ar: "التزام متأخر", en: "Overdue obligation" },
+  contract_expiring: { ar: "عقد يقترب من الانتهاء", en: "Contract nearing expiry" },
+  investigation_assigned: { ar: "أُسند إليك ملف تحقيق", en: "An investigation file was assigned to you" },
+  invitation_accepted: { ar: "تم قبول دعوتك", en: "Your invitation was accepted" },
+  event_assigned: { ar: "أُسند إليك موعد قضائي", en: "A hearing or deadline was assigned to you" },
+  event_soon: { ar: "جلسة أو موعد خلال 3 أيام", en: "Hearing or deadline within 3 days" },
+  meeting_soon: { ar: "اجتماع مجلس أو جمعية خلال 3 أيام", en: "Board or assembly meeting within 3 days" },
+};
+
 function describe(n: Notice, lang: "ar" | "en"): { title: string; text: string } {
   const ar = lang === "ar";
   const subject = n.subject ?? "";
   const meta = n.meta ?? {};
-  const date = (v: unknown) => (typeof v === "string" ? v : "");
-  const dateTime = (v: unknown) =>
-    typeof v === "string" ? new Date(v).toLocaleString(ar ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const day = (v: unknown) => str(v);
+  const dateTime = (v: unknown) => (typeof v === "string" ? new Date(v).toLocaleString(ar ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");
+  const join = (...parts: string[]) => parts.filter(Boolean).join(" · ");
+
   switch (n.kind) {
-    case "request_created":
-      return { title: ar ? "طلب قانوني جديد" : "New legal request", text: subject };
     case "request_status": {
       const s = REQUEST_STATUS[String(meta.status)];
-      return { title: ar ? "تغيّرت حالة طلبك" : "Your request status changed", text: subject + (s ? " · " + s[lang] : "") };
+      return { title: ar ? "تغيّرت حالة طلبك" : "Your request status changed", text: join(subject, s ? s[lang] : "") };
     }
-    case "request_assigned":
-      return { title: ar ? "أُسند إليك طلب قانوني" : "A legal request was assigned to you", text: subject };
-    case "approval_required":
-      return { title: ar ? "اعتماد مطلوب منك" : "Your approval is required", text: subject };
     case "approval_decided":
       return {
         title: meta.decision === "approved" ? (ar ? "تم اعتماد خطوة الموافقة" : "An approval step was approved") : ar ? "تم رفض خطوة الموافقة" : "An approval step was rejected",
         text: subject,
       };
-    case "request_comment":
-      return { title: ar ? "تعليق جديد على طلب" : "New comment on a request", text: subject };
     case "obligation_assigned":
-      return { title: ar ? "أُسند إليك التزام" : "An obligation was assigned to you", text: subject + (date(meta.due_date) ? " · " + date(meta.due_date) : "") };
     case "obligation_due":
-      return { title: ar ? "التزام يستحق خلال أسبوع" : "Obligation due within a week", text: subject + (date(meta.due_date) ? " · " + date(meta.due_date) : "") };
     case "obligation_overdue":
-      return { title: ar ? "التزام متأخر" : "Overdue obligation", text: subject + (date(meta.due_date) ? " · " + date(meta.due_date) : "") };
+      return { title: TITLES[n.kind][lang], text: join(subject, day(meta.due_date)) };
     case "contract_expiring":
-      return { title: ar ? "عقد يقترب من الانتهاء" : "Contract nearing expiry", text: subject + (date(meta.end_date) ? " · " + date(meta.end_date) : "") };
+      return { title: TITLES.contract_expiring[lang], text: join(subject, day(meta.end_date)) };
     case "investigation_assigned":
-      return { title: ar ? "أُسند إليك ملف تحقيق" : "An investigation file was assigned to you", text: "" };
-    case "invitation_accepted":
-      return { title: ar ? "تم قبول دعوتك" : "Your invitation was accepted", text: subject };
+      return { title: TITLES.investigation_assigned[lang], text: "" };
     case "event_assigned":
-      return { title: ar ? "أُسند إليك موعد قضائي" : "A hearing or deadline was assigned to you", text: subject + (dateTime(meta.starts_at) ? " · " + dateTime(meta.starts_at) : "") };
     case "event_soon":
-      return { title: ar ? "جلسة أو موعد خلال 3 أيام" : "Hearing or deadline within 3 days", text: subject + (dateTime(meta.starts_at) ? " · " + dateTime(meta.starts_at) : "") };
+    case "meeting_soon":
+      return { title: TITLES[n.kind][lang], text: join(subject, dateTime(meta.starts_at)) };
+    case "licence_expiring": {
+      const expired = meta.expired === true;
+      return {
+        title: expired ? (ar ? "ترخيص أو وثيقة منتهية" : "Expired licence or document") : ar ? "ترخيص أو وثيقة تقترب من الانتهاء" : "Licence or document nearing expiry",
+        text: join(subject, str(meta.entity), day(meta.expires_on)),
+      };
+    }
     case "chat_message": {
-      const channel = typeof meta.channel === "string" ? meta.channel : "";
-      const preview = typeof meta.preview === "string" ? meta.preview : "";
+      const channel = str(meta.channel);
+      const preview = str(meta.preview);
       const direct = meta.kind === "direct";
       return {
         title: direct ? (ar ? `رسالة من ${subject}` : `Message from ${subject}`) : ar ? `${subject} في #${channel}` : `${subject} in #${channel}`,
         text: preview,
       };
     }
-    default:
-      return { title: ar ? "إشعار" : "Notification", text: subject };
+    default: {
+      const fixed = TITLES[n.kind];
+      const custom = str(ar ? meta.title_ar : meta.title_en);
+      return { title: fixed ? fixed[lang] : custom || (ar ? "إشعار" : "Notification"), text: subject };
+    }
   }
 }
 
@@ -105,11 +124,7 @@ export default function NotificationBell({ organizationId, userId, lang }: { org
         .eq("organization_id", organizationId)
         .order("created_at", { ascending: false })
         .limit(30),
-      supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("organization_id", organizationId)
-        .is("read_at", null),
+      supabase.from("notifications").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).is("read_at", null),
     ]);
     if (!list.error) setItems((list.data ?? []) as Notice[]);
     if (!count.error) setUnread(count.count ?? 0);
@@ -118,7 +133,10 @@ export default function NotificationBell({ organizationId, userId, lang }: { org
   useEffect(() => {
     let active = true;
     (async () => {
-      await supabase.rpc("refresh_due_notifications", { p_org: organizationId });
+      await Promise.all([
+        supabase.rpc("refresh_due_notifications", { p_org: organizationId }),
+        supabase.rpc("refresh_governance_notifications", { p_org: organizationId }),
+      ]);
       if (active) await load();
     })();
     const channel = supabase
