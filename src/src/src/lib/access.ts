@@ -13,7 +13,8 @@ export type ModuleKey =
   | "calendar"
   | "templates"
   | "spend"
-  | "governance";
+  | "governance"
+  | "reports";
 
 // Mirrors the database row-level security rules so users are only offered
 // modules they can actually use. The database remains the source of truth.
@@ -33,6 +34,8 @@ const MODULE_ROLES: Record<ModuleKey, string[] | null> = {
   members: ["owner", "admin"],
   people: ["owner", "admin", "hr_manager"],
   spend: ["owner", "admin", "legal_manager"],
+  // Reports: sections inside the page are further gated by the report_snapshot RPC (see migration reports_and_custom_dashboards).
+  reports: ["owner", "admin", "legal_manager", "lawyer", "contract_manager"],
 };
 
 export function canOpen(module: ModuleKey, role: string): boolean {

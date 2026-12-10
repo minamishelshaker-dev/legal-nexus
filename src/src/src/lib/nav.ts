@@ -8,7 +8,10 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     ar: "نظرة عامة",
     en: "Overview",
-    items: [{ key: "home", href: "/workspace", icon: "home", ar: "لوحة التحكم", en: "Dashboard" }],
+    items: [
+      { key: "home", href: "/workspace", icon: "home", ar: "لوحة التحكم", en: "Dashboard" },
+      { key: "reports", href: "/workspace/reports", icon: "chart", ar: "التقارير والتحليلات", en: "Reports & analytics" },
+    ],
   },
   {
     ar: "التواصل والبحث",
