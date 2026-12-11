@@ -5,6 +5,7 @@ import "./globals.css";
 import "./unify.css";
 import "./theme.css";
 import "./polish.css";
+import "./refine.css";
 
 export const metadata: Metadata = {
   title: "Legal Nexus | Legal Management & Enterprise Solutions",

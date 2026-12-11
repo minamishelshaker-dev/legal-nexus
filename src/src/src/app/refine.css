@@ -1,0 +1,13 @@
+/* Layout refinements found in the first real-device review. */
+
+/* Sidebar: keep nav groups tight instead of stretching grid rows to fill the viewport height. */
+.app-nav{align-content:start}
+
+/* Record rows (members, entities, etc.): never let the text column collapse to one character per line. */
+.app-content .request-row{flex-wrap:wrap}
+.app-content .request-row-main,.app-content .request-row>div:first-child{min-width:min(100%,200px);overflow-wrap:break-word;word-break:normal}
+.app-content .member-controls{min-width:0;max-width:100%}
+.app-content .member-controls .status-pill{white-space:normal}
+
+/* Document download button: use the same visible style as other secondary buttons. */
+.app-content .document-row-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
