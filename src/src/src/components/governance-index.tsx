@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "@/components/icons";
+import { tl } from "@/lib/labels";
 
 type Entity = { id: string; name: string; entity_type: string | null; registration_number: string | null; country_code: string | null; status: string; parent_entity_id: string | null };
 type Lic = { entity_id: string; expires_on: string | null; status: string };
@@ -65,13 +66,13 @@ export default function GovernanceIndex({ organizationId, lang }: { organization
         <Link href={`/workspace/governance/${e.id}`} className="gov-node">
           <span className="gov-main">
             <b>{e.name}</b>
-            <small>{[e.entity_type, e.registration_number, e.country_code, kids.length ? t(`${kids.length} كيان تابع`, `${kids.length} subsidiaries`) : ""].filter(Boolean).join(" · ")}</small>
+            <small>{[e.entity_type ? tl("entityType", e.entity_type, lang) : "", e.registration_number, e.country_code, kids.length ? t(`${kids.length} كيان تابع`, `${kids.length} subsidiaries`) : ""].filter(Boolean).join(" · ")}</small>
           </span>
           <span className="gov-badges">
             {ex > 0 && <span className="chip danger">{t(`${ex} منتهي`, `${ex} expired`)}</span>}
             {a - ex > 0 && <span className="chip warn">{t(`${a - ex} تنتهي قريباً`, `${a - ex} expiring`)}</span>}
             {m > 0 && <span className="chip gold">{t(`${m} اجتماع قادم`, `${m} upcoming meeting(s)`)}</span>}
-            <span className={"chip " + (e.status === "active" ? "ok" : "")}>{e.status === "active" ? t("نشط", "Active") : e.status === "inactive" ? t("غير نشط", "Inactive") : t("مُصفّى", "Dissolved")}</span>
+            <span className={"chip " + (e.status === "active" ? "ok" : "")}>{tl("entityStatus", e.status, lang)}</span>
             <Icon name="arrow" size={14} />
           </span>
         </Link>
