@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { fileKind } from "@/lib/labels";
 
 type DocumentRow = {
   id: string;
@@ -188,7 +189,7 @@ export default function DocumentRepository({
           <label>{ar ? "معرف السجل المرتبط (اختياري)" : "Related record ID (optional)"}<input value={relatedId} disabled={uploading || !!pending || !relatedType} onChange={e => setRelatedId(e.target.value)} placeholder="UUID" /></label>
           <label className="document-file-field">{ar ? "الملف (حتى 50 ميجابايت)" : "File (up to 50 MB)"}<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.txt" disabled={uploading || !!pending} onChange={e => setFile(e.target.files?.[0] || null)} /></label>
         </div>
-        {file && <p className="document-file-meta">{file.name} · {fileSize(file.size)} · {file.type || "unknown MIME"}</p>}
+        {file && <p className="document-file-meta">{file.name} · {fileSize(file.size)} · {fileKind(file.type, lang)}</p>}
         {pending && <p className="document-pending">{ar ? "بيانات المستند محفوظة والملف ينتظر إعادة الرفع." : "Document record is saved; the file is waiting for an upload retry."}</p>}
         {error && <p className="error-message" role="alert">{error}</p>}
         {notice && <p className="success-message" role="status">{notice}</p>}
@@ -198,8 +199,8 @@ export default function DocumentRepository({
     <section className="module-panel">
       <div className="panel-heading"><span className="auth-kicker">{ar ? "ملفات المؤسسة" : "ORGANIZATION FILES"}</span><h2>{ar ? "المستندات المسجلة" : "Registered documents"}</h2></div>
       {loading ? <div className="empty-state">{ar ? "جارٍ تحميل المستندات..." : "Loading documents…"}</div> : rows.length === 0 ? <div className="empty-state">{ar ? "لا توجد مستندات متاحة وفق صلاحياتك." : "No documents are available to your role yet."}</div> : <div className="document-list">{rows.map(row => <article className="document-row" key={row.id}>
-        <div className="document-row-main"><strong>{row.title}</strong><span>{classificationLabel[row.classification] || row.classification} · {fileSize(row.file_size_bytes)} · {row.mime_type || "—"}</span><small>{new Date(row.created_at).toLocaleDateString(ar ? "ar-EG" : "en-GB")}</small></div>
-        <div className="document-row-actions"><button type="button" className="secondary" onClick={() => void downloadFile(row)}>{ar ? "إنشاء رابط تنزيل" : "Create download link"}</button>{download?.id === row.id && <a className="module-link" href={download.url} target="_blank" rel="noreferrer">{ar ? "فتح الملف" : "Open file"} ↗</a>}</div>
+        <div className="document-row-main"><strong>{row.title}</strong><span>{classificationLabel[row.classification] || row.classification} · {fileSize(row.file_size_bytes)} · {fileKind(row.mime_type, lang)}</span><small>{new Date(row.created_at).toLocaleDateString(ar ? "ar-EG" : "en-GB")}</small></div>
+        <div className="document-row-actions"><button type="button" className="secondary-button" onClick={() => void downloadFile(row)}>{ar ? "إنشاء رابط تنزيل" : "Create download link"}</button>{download?.id === row.id && <a className="module-link" href={download.url} target="_blank" rel="noreferrer">{ar ? "فتح الملف" : "Open file"} ↗</a>}</div>
       </article>)}</div>}
     </section>
   </div>;
