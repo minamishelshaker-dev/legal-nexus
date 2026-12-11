@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -32,6 +33,7 @@ export default function ObligationBoard({
   const canManage = ["owner", "admin", "legal_manager", "lawyer", "contract_manager"].includes(membershipRole);
   const supabase = useMemo(() => createClient(), []);
   const [rows, setRows] = useState<Obligation[]>([]);
+  const [relTitles, setRelTitles] = useState<Record<string, string>>({});
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [type, setType] = useState("contractual");
@@ -51,7 +53,19 @@ export default function ObligationBoard({
       .eq("organization_id", organizationId)
       .order("due_date", { ascending: true });
     if (queryError) setError(queryError.message);
-    else setRows((data || []) as Obligation[]);
+    else {
+      const list = (data || []) as Obligation[];
+      setRows(list);
+      // Resolve linked record titles so the register never shows raw UUIDs.
+      const titlesOf = async (table: "contracts" | "legal_matters", relType: string) => {
+        const ids = Array.from(new Set(list.filter(r => r.related_record_type === relType && r.related_record_id).map(r => r.related_record_id as string)));
+        if (!ids.length) return [] as { id: string; title: string }[];
+        const { data: found } = await supabase.from(table).select("id,title").eq("organization_id", organizationId).in("id", ids);
+        return (found || []) as { id: string; title: string }[];
+      };
+      const [c, m] = await Promise.all([titlesOf("contracts", "contract"), titlesOf("legal_matters", "legal_matter")]);
+      setRelTitles(Object.fromEntries([...c, ...m].map(x => [x.id, x.title])));
+    }
     setLoading(false);
   }, [organizationId, supabase]);
 
@@ -159,8 +173,10 @@ export default function ObligationBoard({
       <div className="panel-heading"><span className="auth-kicker">{ar ? "قائمة المتابعة" : "FOLLOW-UP REGISTER"}</span><h2>{ar ? "الالتزامات والمواعيد" : "Obligations & deadlines"}</h2><p>{ar ? "تظهر هنا الالتزامات المسندة إليك أو المتاحة لدورك." : "You see obligations assigned to you or visible to your role."}</p></div>
       {loading ? <div className="empty-state">{ar?"جارٍ تحميل الالتزامات...":"Loading obligations…"}</div> : rows.length===0 ? <div className="empty-state">{ar?"لا توجد التزامات متاحة حالياً.":"No obligations are available yet."}</div> : <div className="obligation-list">{rows.map(row=>{
         const overdue = !["completed","cancelled"].includes(row.status) && new Date(`${row.due_date}T23:59:59`).getTime() < Date.now();
+        const relTitle = row.related_record_id ? relTitles[row.related_record_id] : undefined;
+        const relPath = row.related_record_type === "contract" ? "contracts" : "matters";
         return <article className="obligation-row" key={row.id}>
-          <div className="obligation-row-main"><strong>{row.title}</strong><span>{labels[row.obligation_type]||row.obligation_type} · {priorityLabels[row.priority]||row.priority}</span><small>{ar?"الاستحقاق: ":"Due: "}{new Date(`${row.due_date}T00:00:00`).toLocaleDateString(ar?"ar-EG":"en-GB")}{overdue?<b className="overdue-label">{ar?" · متأخر":" · Overdue"}</b>:""}</small>{row.description&&<p>{row.description}</p>}{row.related_record_type&&row.related_record_id&&<small>{row.related_record_type==="contract"?(ar?"عقد: ":"Contract: "):(ar?"ملف: ":"Matter: ")}{row.related_record_id}</small>}</div>
+          <div className="obligation-row-main"><strong>{row.title}</strong><span>{labels[row.obligation_type]||row.obligation_type} · {priorityLabels[row.priority]||row.priority}</span><small>{ar?"الاستحقاق: ":"Due: "}{new Date(`${row.due_date}T00:00:00`).toLocaleDateString(ar?"ar-EG":"en-GB")}{overdue?<b className="overdue-label">{ar?" · متأخر":" · Overdue"}</b>:""}</small>{row.description&&<p>{row.description}</p>}{row.related_record_type&&row.related_record_id&&<small>{row.related_record_type==="contract"?(ar?"عقد: ":"Contract: "):(ar?"قضية: ":"Matter: ")}{relTitle?<Link className="module-link" href={`/workspace/${relPath}/${row.related_record_id}`}>{relTitle}</Link>:(ar?"غير متاح لدورك":"not available to your role")}</small>}</div>
           <div className="obligation-row-actions"><span className="status-pill">{statusLabels[row.status]||row.status}</span>{canManage&&row.status!=="completed"&&row.status!=="cancelled"&&<select aria-label={ar?"تحديث الحالة":"Update status"} value={row.status} onChange={e=>void updateStatus(row,e.target.value)}><option value="open">{statusLabels.open}</option><option value="in_progress">{statusLabels.in_progress}</option><option value="completed">{statusLabels.completed}</option><option value="cancelled">{statusLabels.cancelled}</option></select>}</div>
         </article>;
       })}</div>}
