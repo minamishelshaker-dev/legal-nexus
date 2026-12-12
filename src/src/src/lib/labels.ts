@@ -2,6 +2,7 @@ export type Lang = "ar" | "en";
 type Entry = [string, string];
 
 // Display labels for stored enum keys, so raw database values (draft, civil_dispute, company…) never reach the UI.
+// Single source for every module, including reports. Unknown keys fall back to a readable form of the key.
 const D: Record<string, Record<string, Entry>> = {
   contractStatus: {
     draft: ["مسودة", "Draft"],
@@ -34,6 +35,57 @@ const D: Record<string, Record<string, Entry>> = {
     civil_dispute: ["نزاع مدني", "Civil dispute"],
     other: ["أخرى", "Other"],
   },
+  requestStatus: {
+    submitted: ["مُقدَّم", "Submitted"],
+    under_review: ["قيد المراجعة", "Under review"],
+    awaiting_information: ["بانتظار معلومات", "Awaiting information"],
+    pending_approval: ["بانتظار الاعتماد", "Pending approval"],
+    approved: ["معتمد", "Approved"],
+    rejected: ["مرفوض", "Rejected"],
+    completed: ["مكتمل", "Completed"],
+    cancelled: ["ملغى", "Cancelled"],
+  },
+  requestType: {
+    legal_opinion: ["رأي قانوني", "Legal opinion"],
+    contract_review: ["مراجعة عقد", "Contract review"],
+    litigation_support: ["دعم التقاضي", "Litigation support"],
+    regulatory_query: ["استفسار تنظيمي", "Regulatory query"],
+    policy_review: ["مراجعة سياسة", "Policy review"],
+    investigation_referral: ["إحالة للتحقيق", "Investigation referral"],
+    other: ["أخرى", "Other"],
+  },
+  priority: {
+    low: ["منخفضة", "Low"],
+    normal: ["عادية", "Normal"],
+    high: ["عالية", "High"],
+    urgent: ["عاجلة", "Urgent"],
+    critical: ["حرجة", "Critical"],
+  },
+  obligationStatus: {
+    open: ["مفتوح", "Open"],
+    in_progress: ["قيد التنفيذ", "In progress"],
+    completed: ["مكتمل", "Completed"],
+    cancelled: ["ملغى", "Cancelled"],
+  },
+  obligationType: {
+    contractual: ["تعاقدي", "Contractual"],
+    regulatory: ["تنظيمي", "Regulatory"],
+    filing: ["إيداع أو تقديم", "Filing"],
+    policy: ["سياسة داخلية", "Policy"],
+    renewal: ["تجديد", "Renewal"],
+    other: ["أخرى", "Other"],
+  },
+  investigationStatus: {
+    reported: ["تم الإبلاغ", "Reported"],
+    under_review: ["قيد المراجعة", "Under review"],
+    investigation_open: ["التحقيق مفتوح", "Investigation open"],
+    awaiting_evidence: ["بانتظار الأدلة", "Awaiting evidence"],
+    legal_review: ["مراجعة قانونية", "Legal review"],
+    decision_pending: ["بانتظار القرار", "Decision pending"],
+    appeal_pending: ["تظلم قائم", "Appeal pending"],
+    closed: ["مغلق", "Closed"],
+    archived: ["مؤرشف", "Archived"],
+  },
   entityStatus: {
     active: ["نشط", "Active"],
     inactive: ["غير نشط", "Inactive"],
@@ -53,6 +105,12 @@ const D: Record<string, Record<string, Entry>> = {
     confidential: ["سري", "Confidential"],
     restricted: ["مقيّد", "Restricted"],
     highly_restricted: ["شديد التقييد", "Highly restricted"],
+  },
+  expiry: {
+    overdue: ["تجاوزت تاريخ الانتهاء", "Past end date"],
+    d30: ["خلال 30 يوماً", "Within 30 days"],
+    d60: ["بعد 31 – 60 يوماً", "31 – 60 days"],
+    d90: ["بعد 61 – 90 يوماً", "61 – 90 days"],
   },
 };
 
