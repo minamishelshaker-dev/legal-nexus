@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { EXPENSE_CATEGORIES } from "@/components/matter-costs";
+import { tl } from "@/lib/labels";
 
 type Lang = "ar" | "en";
 type Viz = "auto" | "bar" | "donut" | "table" | "columns";
@@ -16,69 +17,11 @@ type Table = { head: string[]; rows: Cell[][] };
 type BarRow = { label: string; value: number; over?: boolean };
 type SpendRow = { label: string; currency: string; value: number; over?: boolean; hours?: number | null; budget?: number | null };
 type Builder = { id: string | null; name: string; description: string; shared: boolean; widgets: Widget[] };
-type LabelSet = Record<string, { ar: string; en: string }>;
 type DistRow = { key: string; count: number };
 type MonthRow = { month: string; count: number };
 
 const tr = (ar: boolean, a: string, e: string) => (ar ? a : e);
 const locOf = (lang: Lang) => (lang === "ar" ? "ar-EG" : "en-GB");
-
-const PRIORITY: LabelSet = {
-  low: { ar: "منخفضة", en: "Low" },
-  normal: { ar: "عادية", en: "Normal" },
-  high: { ar: "عالية", en: "High" },
-  critical: { ar: "حرجة", en: "Critical" },
-  urgent: { ar: "عاجلة", en: "Urgent" },
-};
-const LABELS: Record<string, LabelSet> = {
-  priority: PRIORITY,
-  requestStatus: {
-    submitted: { ar: "مُقدَّم", en: "Submitted" },
-    under_review: { ar: "قيد المراجعة", en: "Under review" },
-    awaiting_information: { ar: "بانتظار معلومات", en: "Awaiting information" },
-    pending_approval: { ar: "بانتظار الاعتماد", en: "Pending approval" },
-    approved: { ar: "معتمد", en: "Approved" },
-    rejected: { ar: "مرفوض", en: "Rejected" },
-    completed: { ar: "مكتمل", en: "Completed" },
-    cancelled: { ar: "ملغى", en: "Cancelled" },
-  },
-  contractStatus: {
-    draft: { ar: "مسودة", en: "Draft" },
-    in_review: { ar: "قيد المراجعة", en: "In review" },
-    approved: { ar: "معتمد", en: "Approved" },
-    signed: { ar: "موقّع", en: "Signed" },
-    active: { ar: "سارٍ", en: "Active" },
-    expired: { ar: "منتهٍ", en: "Expired" },
-    terminated: { ar: "مفسوخ", en: "Terminated" },
-    archived: { ar: "مؤرشف", en: "Archived" },
-  },
-  matterStatus: {
-    open: { ar: "مفتوحة", en: "Open" },
-    pending: { ar: "معلّقة", en: "Pending" },
-    on_hold: { ar: "موقوفة", en: "On hold" },
-    closed: { ar: "مغلقة", en: "Closed" },
-    archived: { ar: "مؤرشفة", en: "Archived" },
-  },
-  obligationStatus: {
-    open: { ar: "مفتوح", en: "Open" },
-    in_progress: { ar: "قيد التنفيذ", en: "In progress" },
-    completed: { ar: "مكتمل", en: "Completed" },
-    cancelled: { ar: "ملغى", en: "Cancelled" },
-  },
-  classification: {
-    public: { ar: "عام", en: "Public" },
-    internal: { ar: "داخلي", en: "Internal" },
-    confidential: { ar: "سري", en: "Confidential" },
-    restricted: { ar: "مقيّد", en: "Restricted" },
-    highly_restricted: { ar: "مقيّد للغاية", en: "Highly restricted" },
-  },
-  expiry: {
-    overdue: { ar: "تجاوزت تاريخ الانتهاء", en: "Past end date" },
-    d30: { ar: "خلال 30 يوماً", en: "Within 30 days" },
-    d60: { ar: "بعد 31 – 60 يوماً", en: "31 – 60 days" },
-    d90: { ar: "بعد 61 – 90 يوماً", en: "61 – 90 days" },
-  },
-};
 
 type KpiDef = { k: string; ar: string; en: string; bad?: boolean; dec?: number };
 const KPI_LABELS: Record<string, KpiDef[]> = {
@@ -142,18 +85,18 @@ const SECTION_ORDER = ["requests", "contracts", "matters", "spend", "obligations
 const METRICS: Metric[] = [
   { key: "requests.kpis", shape: "kpi", ar: "مؤشرات الطلبات القانونية", en: "Legal requests KPIs" },
   { key: "requests.by_status", shape: "dist", labels: "requestStatus", ar: "الطلبات حسب الحالة", en: "Requests by status" },
-  { key: "requests.by_type", shape: "dist", ar: "الطلبات حسب النوع", en: "Requests by type" },
+  { key: "requests.by_type", shape: "dist", labels: "requestType", ar: "الطلبات حسب النوع", en: "Requests by type" },
   { key: "requests.by_urgency", shape: "dist", labels: "priority", ar: "الطلبات حسب الاستعجال", en: "Requests by urgency" },
   { key: "requests.by_month", shape: "month", ar: "الطلبات المستلمة شهرياً", en: "Requests received per month" },
   { key: "contracts.kpis", shape: "kpi", ar: "مؤشرات العقود", en: "Contracts KPIs" },
   { key: "contracts.by_status", shape: "dist", labels: "contractStatus", ar: "العقود حسب الحالة", en: "Contracts by status" },
-  { key: "contracts.by_type", shape: "dist", ar: "العقود حسب النوع", en: "Contracts by type" },
+  { key: "contracts.by_type", shape: "dist", labels: "contractType", ar: "العقود حسب النوع", en: "Contracts by type" },
   { key: "contracts.by_month", shape: "month", ar: "العقود المُنشأة شهرياً", en: "Contracts created per month" },
   { key: "contracts.expiry", shape: "dist", labels: "expiry", ar: "العقود السارية حسب قرب الانتهاء", en: "Active contracts by time to expiry" },
   { key: "contracts.value_by_currency", shape: "currency", ar: "قيمة العقود الموقّعة/السارية حسب العملة", en: "Signed / active contract value by currency" },
   { key: "matters.kpis", shape: "kpi", ar: "مؤشرات القضايا", en: "Matters KPIs" },
   { key: "matters.by_status", shape: "dist", labels: "matterStatus", ar: "القضايا حسب الحالة", en: "Matters by status" },
-  { key: "matters.by_type", shape: "dist", ar: "القضايا حسب النوع", en: "Matters by type" },
+  { key: "matters.by_type", shape: "dist", labels: "matterType", ar: "القضايا حسب النوع", en: "Matters by type" },
   { key: "matters.by_priority", shape: "dist", labels: "priority", ar: "القضايا حسب الأولوية", en: "Matters by priority" },
   { key: "matters.by_month", shape: "month", ar: "القضايا المفتوحة شهرياً", en: "Matters opened per month" },
   { key: "spend.totals", shape: "spend_totals", ar: "ملخص الإنفاق حسب العملة", en: "Spend summary by currency" },
@@ -163,10 +106,10 @@ const METRICS: Metric[] = [
   { key: "spend.by_counsel", shape: "spend_rows", ar: "الإنفاق حسب المحامي الخارجي", en: "Spend by outside counsel" },
   { key: "obligations.kpis", shape: "kpi", ar: "مؤشرات الالتزامات", en: "Obligations KPIs" },
   { key: "obligations.by_status", shape: "dist", labels: "obligationStatus", ar: "الالتزامات حسب الحالة (بتاريخ الاستحقاق)", en: "Obligations by status (by due date)" },
-  { key: "obligations.by_type", shape: "dist", ar: "الالتزامات حسب النوع", en: "Obligations by type" },
+  { key: "obligations.by_type", shape: "dist", labels: "obligationType", ar: "الالتزامات حسب النوع", en: "Obligations by type" },
   { key: "obligations.by_priority", shape: "dist", labels: "priority", ar: "الالتزامات حسب الأولوية", en: "Obligations by priority" },
   { key: "investigations.kpis", shape: "kpi", ar: "مؤشرات التحقيقات", en: "Investigations KPIs" },
-  { key: "investigations.by_status", shape: "dist", ar: "التحقيقات حسب الحالة", en: "Investigations by status" },
+  { key: "investigations.by_status", shape: "dist", labels: "investigationStatus", ar: "التحقيقات حسب الحالة", en: "Investigations by status" },
   { key: "governance.kpis", shape: "kpi", ar: "مؤشرات الحوكمة", en: "Governance KPIs" },
   { key: "documents.kpis", shape: "kpi", ar: "مؤشرات المستندات", en: "Documents KPIs" },
   { key: "documents.by_classification", shape: "dist", labels: "classification", ar: "المستندات حسب التصنيف", en: "Documents by classification" },
@@ -206,9 +149,7 @@ function vizOptions(shape: Shape): { v: Viz; ar: string; en: string }[] {
 }
 
 function labelFor(set: string | undefined, key: string, ar: boolean): string {
-  const hit = set ? LABELS[set]?.[key] : undefined;
-  if (hit) return ar ? hit.ar : hit.en;
-  return key.replace(/_/g, " ");
+  return tl(set ?? "", key, ar ? "ar" : "en");
 }
 function monthLabel(iso: string, loc: string): string {
   return new Date(iso + "T00:00:00Z").toLocaleDateString(loc, { month: "short", year: "2-digit", timeZone: "UTC" });
